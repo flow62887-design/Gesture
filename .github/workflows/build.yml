@@ -14,9 +14,9 @@ jobs:
       - name: Unzip gesture.zip
         run: |
           set -e
-          ZIP=$(ls gesture*.zip 2>/dev/null | head -n 1)
+          ZIP=$(ls | grep -i "\.zip$" | head -n 1)
           if [ -z "$ZIP" ]; then
-            echo "no gesture*.zip in repo root" >&2
+            echo "no zip in repo root" >&2
             exit 1
           fi
           rm -rf project
