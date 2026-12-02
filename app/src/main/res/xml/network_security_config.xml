@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  http العادي ممنوع على كل العناوين، ما عدا الشبكة المحلية:
+  localhost و127.0.0.1 وأسماء mDNS اللي بتخلص بـ.local (زي homeassistant.local).
+  السبب: التوكن بتاع Home Assistant كان ممكن يتبعت بدون تشفير لأي عنوان.
+  ملاحظة: أندرويد مش بيدعم مدى عناوين زي 192.168.1.0/24، فلو حبيت Home Assistant
+  على http بعنوان IP، استخدم https أو الاسم المحلي homeassistant.local.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">127.0.0.1</domain>
+        <domain includeSubdomains="true">local</domain>
+    </domain-config>
+</network-security-config>
