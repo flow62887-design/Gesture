@@ -14,13 +14,14 @@ jobs:
       - name: Unzip gesture.zip
         run: |
           set -e
-          if [ ! -f gesture.zip ]; then
-            echo "gesture.zip not found in repo root" >&2
+          ZIP=$(ls gesture*.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "no gesture*.zip in repo root" >&2
             exit 1
           fi
           rm -rf project
           mkdir -p project
-          unzip -q gesture.zip -d project
+          unzip -q "$ZIP" -d project
           echo "--- unzipped contents:"
           ls -la project
 
