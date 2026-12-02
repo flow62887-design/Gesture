@@ -1,0 +1,59 @@
+name: Build Gesture APK
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip gesture.zip
+        run: |
+          set -e
+          if [ ! -f gesture.zip ]; then
+            echo "gesture.zip not found in repo root" >&2
+            exit 1
+          fi
+          rm -rf project
+          mkdir -p project
+          unzip -q gesture.zip -d project
+          echo "--- unzipped contents:"
+          ls -la project
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle 8.9
+        run: |
+          curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          unzip -q /tmp/gradle.zip -d "$HOME/gradle-dist"
+          chmod +x "$HOME/gradle-dist/gradle-8.9/bin/gradle"
+          echo "$HOME/gradle-dist/gradle-8.9/bin" >> "$GITHUB_PATH"
+
+      - name: Build debug APK
+        run: |
+          set -e
+          SETTINGS=$(find project -maxdepth 3 -name settings.gradle.kts | head -n 1)
+          if [ -z "$SETTINGS" ]; then
+            echo "settings.gradle.kts not found in zip" >&2
+            exit 1
+          fi
+          ROOT=$(dirname "$SETTINGS")
+          echo "project dir: $ROOT"
+          cd "$ROOT"
+          gradle --no-daemon --stacktrace assembleDebug
+          echo "APK=$PWD/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gesture-debug-apk
+          path: ${{ env.APK }}
+          if-no-files-found: error
