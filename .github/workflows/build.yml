@@ -1,61 +1,43 @@
-name: Build Gesture APK
+name: Import full project zip
 
 on:
   workflow_dispatch:
   push:
+    paths:
+      - "*.zip"
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  import:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Unzip gesture.zip
+      - name: Unzip the uploaded zip over the repo
         run: |
           set -e
-          ZIP=$(ls | grep -i "\.zip$" | head -n 1)
+          ZIP=$(ls -t *.zip 2>/dev/null | head -n 1)
           if [ -z "$ZIP" ]; then
             echo "no zip in repo root" >&2
             exit 1
           fi
-          rm -rf project
-          mkdir -p project
-          unzip -q "$ZIP" -d project
-          echo "--- unzipped contents:"
-          ls -la project
+          echo "unzipping: $ZIP"
+          unzip -q -o "$ZIP" -d .
+          rm "$ZIP"
+          echo "--- after unzip:"
+          ls -la
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install Gradle 8.9
+      - name: Commit the imported files
         run: |
-          curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
-          unzip -q /tmp/gradle.zip -d "$HOME/gradle-dist"
-          chmod +x "$HOME/gradle-dist/gradle-8.9/bin/gradle"
-          echo "$HOME/gradle-dist/gradle-8.9/bin" >> "$GITHUB_PATH"
-
-      - name: Build debug APK
-        run: |
-          set -e
-          SETTINGS=$(find project -maxdepth 3 -name settings.gradle.kts | head -n 1)
-          if [ -z "$SETTINGS" ]; then
-            echo "settings.gradle.kts not found in zip" >&2
-            exit 1
+          git config user.name "jarvis-import"
+          git config user.email "jarvis-import@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no new changes"
+            exit 0
           fi
-          ROOT=$(dirname "$SETTINGS")
-          echo "project dir: $ROOT"
-          cd "$ROOT"
-          sed -i "s/FAILED_ON_PROJECT_REPOS/FAIL_ON_PROJECT_REPOS/" settings.gradle.kts
-          gradle --no-daemon --stacktrace assembleDebug
-          echo "APK=$PWD/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: gesture-debug-apk
-          path: ${{ env.APK }}
-          if-no-files-found: error
+          git commit -m "Apply full final tree: safe-3 fixes + gesture mode merge"
+          git push
