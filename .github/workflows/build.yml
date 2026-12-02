@@ -49,6 +49,7 @@ jobs:
           ROOT=$(dirname "$SETTINGS")
           echo "project dir: $ROOT"
           cd "$ROOT"
+          sed -i "s/FAILED_ON_PROJECT_REPOS/FAIL_ON_PROJECT_REPOS/" settings.gradle.kts
           gradle --no-daemon --stacktrace assembleDebug
           echo "APK=$PWD/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
 
